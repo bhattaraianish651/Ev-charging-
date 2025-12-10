@@ -1,0 +1,33 @@
+
+
+# Use official PHP image with Apache
+FROM php:8.2-apache
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    git curl zip unzip libpng-dev libonig-dev libxml2-dev libzip-dev \
+    && docker-php-ext-install pdo_mysql mbstring zip exif pcntl bcmath gd
+
+# Enable Apache rewrite module (important for Laravel routing)
+RUN a2enmod rewrite
+
+# Set working directory inside the container
+WORKDIR /var/www/html
+
+# Copy all project files into the container
+COPY . /var/www/html
+
+# Copy composer binary from official image
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Install Laravel dependencies
+RUN composer install --no-dev --optimize-autoloader --no-interaction
+
+# Give permission to storage and cache directories
+RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+
+# Expose port 80 so the container can be accessed via browser
+EXPOSE 80
+
+# Start Apache server
+CMD ["apache2-foreground"]
